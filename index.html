@@ -1,0 +1,267 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Você está pronto para sair da dor?</title>
+<meta name="claude:search" content="Quiz em português sobre dor nas costas e ciática. Começa com uma foto e algumas perguntas para entender o caso, mostra como funciona o acompanhamento individual com uma imagem explicativa, pergunta sobre investimento e compromisso, e leva a uma conversa no WhatsApp com resumo das respostas. Uma pergunta por tela.">
+<style>
+  :root { --azul:#1e3a5f; --laranja:#f57c00; --bg:#f5f7fa; --txt:#1c2430; --mut:#6b7785; }
+  * { box-sizing: border-box; }
+  body { margin:0; font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; background:var(--bg); color:var(--txt); }
+  .wrap { max-width: 520px; margin: 0 auto; padding: 24px 18px 40px; }
+  header h1 { color: var(--azul); font-size: 1.6rem; margin: 0 0 6px; }
+  header p { color: var(--mut); margin: 0 0 20px; font-size: .95rem; }
+  .bar { height: 8px; background:#dde3ea; border-radius: 8px; overflow:hidden; margin-bottom: 18px; }
+  .bar div { height:100%; background: var(--laranja); width:0; transition: width .3s; }
+  .card { background:#fff; border-radius: 14px; padding: 22px 18px; box-shadow: 0 2px 10px rgba(0,0,0,.06); }
+  .step { font-size:.85rem; color: var(--mut); margin-bottom: 6px; min-height: 1.2em; }
+  .q { font-size: 1.15rem; font-weight: 600; color: var(--azul); margin: 0 0 16px; line-height: 1.35; }
+  .info p { line-height:1.55; margin: 0 0 12px; }
+  .info img { display:block; width:100%; height:auto; border-radius: 10px; margin: 4px 0 14px; }
+  .info img.avatar { width:110px; height:110px; object-fit:cover; border-radius:50%; margin: 0 auto 14px; border: 3px solid #fff; box-shadow: 0 2px 8px rgba(0,0,0,.12); }
+  .opt { display:block; width:100%; text-align:left; background:#fff; border:2px solid #d6dde6; border-radius:10px; padding:13px 14px; margin-bottom:10px; font-size:1rem; color: var(--txt); cursor:pointer; }
+  .opt:hover, .opt:focus { border-color: var(--azul); outline:none; }
+  .btn { display:inline-block; text-align:center; width:100%; background: var(--laranja); color:#fff; border:none; border-radius:10px; padding:15px; font-size:1.05rem; font-weight:700; text-decoration:none; cursor:pointer; margin-top: 8px; }
+  .btn.sec { background: var(--azul); }
+  .back { background:none; border:none; color: var(--mut); cursor:pointer; margin-top: 12px; font-size:.95rem; padding:8px; width:100%; }
+  .result h2 { color: var(--azul); margin: 0 0 10px; font-size: 1.35rem; }
+  .result p { line-height: 1.5; margin: 0 0 12px; }
+  .alert { background:#fdecea; border-left: 4px solid #c62828; padding: 12px 14px; border-radius: 8px; margin-bottom: 14px; }
+  .alert p { margin: 0; font-size: .95rem; }
+  .aviso { font-size:.8rem; color: var(--mut); margin-top: 22px; line-height:1.4; }
+  .hidden { display:none; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>Você está pronto para sair da dor?</h1>
+    <p>Algumas perguntas para entender sua situação e o melhor caminho para você.</p>
+  </header>
+
+  <div class="bar"><div id="progress"></div></div>
+
+  <section class="card" id="quiz">
+    <div class="step" id="step"></div>
+    <div id="stage"></div>
+    <button class="back" id="back">Voltar</button>
+  </section>
+
+  <section class="card result hidden" id="result">
+    <div id="resultBody"></div>
+  </section>
+
+  <p class="aviso">Este teste não substitui consulta, exame ou avaliação presencial. Ele serve apenas para orientar o próximo passo.</p>
+</div>
+
+<script>
+  // WhatsApp com DDI e DDD, só dígitos.
+  const WHATS_NUMBER = "5511912540111";
+  // Link do vídeo. Deixe "" para não mostrar o botão.
+  const VIDEO_URL = "";
+
+  // Tipos de etapa:
+  //  "intro" = tela de abertura, sem resposta
+  //  "q"     = pergunta com pontuação (pts), resumo (s) e opção de sinal (flag)
+  //  "info"  = tela informativa com imagem, sem resposta
+  //  "c"     = compromisso: ok = true só para a opção de aceite; s = resumo em primeira pessoa
+  //  k = nome do item no resumo que vai para o WhatsApp
+  const STEPS = [
+    { type: "intro", title: "Antes de começar", img: "caio-avatar.jpg", imgClass: "avatar", paras: [
+      "Vou fazer algumas perguntas rápidas para entender o seu caso.",
+      "Assim, quando a gente conversar no WhatsApp, eu já sei o que é mais importante para você.",
+      "No final, você vai conhecer como funciona o acompanhamento e pode falar comigo direto." ]},
+
+    { type: "q", k: "Dor", t: "Onde você sente a dor principal?", o: [
+      { l: "Parte de baixo das costas (lombar)", s: "na lombar", pts: 1 },
+      { l: "Dor que desce pela perna até o pé (ciática)", s: "na lombar, descendo pela perna (ciática)", pts: 1 },
+      { l: "Pescoço ou ombro", s: "no pescoço ou ombro", pts: 0 },
+      { l: "Outro lugar", s: "em outro lugar", pts: 0 } ]},
+
+    { type: "q", k: "Tempo", t: "Há quanto tempo você sente essa dor?", o: [
+      { l: "Menos de 1 mês", s: "menos de 1 mês", pts: 0 },
+      { l: "De 1 a 3 meses", s: "de 1 a 3 meses", pts: 1 },
+      { l: "De 3 meses a 1 ano", s: "de 3 meses a 1 ano", pts: 2 },
+      { l: "Mais de 1 ano", s: "mais de 1 ano", pts: 2 } ]},
+
+    { type: "q", k: "Dor hoje (0 a 10)", t: "Como está a intensidade da dor hoje, de 0 a 10?", o: [
+      { l: "0 a 3 (leve)", s: "de 0 a 3", pts: 0 },
+      { l: "4 a 7 (moderada)", s: "de 4 a 7", pts: 2 },
+      { l: "8 a 10 (forte)", s: "de 8 a 10", pts: 2 } ]},
+
+    { type: "q", k: "O que já tentei", t: "O que você já tentou para essa dor?", o: [
+      { l: "Remédio ou infiltração", s: "remédio ou infiltração", pts: 1 },
+      { l: "Fisioterapia ou academia, sem resolver", s: "fisioterapia ou academia, sem resolver", pts: 1 },
+      { l: "Exercícios por conta própria", s: "exercícios por conta própria", pts: 1 },
+      { l: "Ainda não tentei nada", s: "ainda não tentei nada", pts: 0 } ]},
+
+    { type: "q", k: "Treino hoje", t: "Hoje, contando academia, caminhada ou exercícios em casa, como está sua rotina de treino?", o: [
+      { l: "Treino com regularidade, mesmo com dor", s: "treino com regularidade, mesmo com dor", pts: 1 },
+      { l: "Eu treinava, mas parei por causa da dor", s: "parei de treinar por causa da dor", pts: 2 },
+      { l: "Tento treinar, mas não consigo manter a constância", s: "tento, mas não consigo manter a constância", pts: 1 },
+      { l: "Nunca treinei com regularidade", s: "nunca treinei com regularidade", pts: 1 } ]},
+
+    { type: "q", k: "Sintomas de alerta", t: "Você tem algum destes sintomas?", o: [
+      { l: "Fraqueza ou formigamento que está piorando", s: "fraqueza ou formigamento piorando", pts: 0, flag: true },
+      { l: "Perda de controle da urina ou das fezes", s: "perda de urina ou fezes", pts: 0, flag: true },
+      { l: "Febre ou perda de peso sem explicação", s: "febre ou perda de peso sem explicação", pts: 0, flag: true },
+      { l: "Nenhum destes", s: "nenhum", pts: 0 } ]},
+
+    { type: "info", title: "Como funciona o acompanhamento", img: "como-funciona.jpg", paras: [
+      "É um acompanhamento profissional e individual, com um investimento. Os valores você vê no WhatsApp." ]},
+
+    { type: "c", k: "Investimento", t: "Você entende que o acompanhamento individual tem um investimento?", o: [
+      { l: "Sim, faz sentido para mim", s: "entendo que tem investimento", ok: true },
+      { l: "Preciso ver os valores antes", s: "quero ver os valores antes", ok: false },
+      { l: "Não tenho condição agora", s: "não tenho condição agora", ok: false } ]},
+
+    { type: "c", k: "Avaliação", t: "Você topa começar com uma avaliação detalhada antes de qualquer treino?", o: [
+      { l: "Sim", s: "topo começar com a avaliação antes do treino", ok: true },
+      { l: "Quero entender melhor", s: "quero entender melhor a avaliação", ok: false },
+      { l: "Não", s: "não topo a avaliação", ok: false } ]},
+
+    { type: "c", k: "Reavaliações", t: "Você quer acompanhamento com reavaliações periódicas, e não só um treino pronto?", o: [
+      { l: "Sim", s: "quero reavaliações periódicas", ok: true },
+      { l: "Não sei ainda", s: "ainda não sei sobre reavaliações", ok: false },
+      { l: "Prefiro treino pronto", s: "prefiro treino pronto", ok: false } ]},
+
+    { type: "c", k: "Plano", t: "Você quer um plano feito para o seu caso, e não um programa padrão?", o: [
+      { l: "Sim", s: "quero um plano feito para o meu caso", ok: true },
+      { l: "Não, prefiro um programa padrão", s: "prefiro um programa padrão", ok: false } ]},
+
+    { type: "q", k: "Quero começar", t: "Quando você quer começar?", o: [
+      { l: "Esta semana", s: "esta semana", pts: 2 },
+      { l: "Este mês", s: "este mês", pts: 1 },
+      { l: "Sem prazo definido", s: "sem prazo definido", pts: 0 } ]}
+  ];
+
+  const answers = [];
+  let i = 0;
+  const $ = id => document.getElementById(id);
+
+  function stepLabel(idx) {
+    const s = STEPS[idx];
+    if (s.type !== "q" && s.type !== "c") return "";
+    const total = STEPS.filter(x => x.type === "q" || x.type === "c").length;
+    const n = STEPS.slice(0, idx + 1).filter(x => x.type === "q" || x.type === "c").length;
+    return "Pergunta " + n + " de " + total;
+  }
+
+  function render() {
+    const s = STEPS[i];
+    $("step").textContent = stepLabel(i);
+    $("progress").style.width = (i / STEPS.length * 100) + "%";
+    $("back").style.visibility = i === 0 ? "hidden" : "visible";
+    const stage = $("stage");
+    stage.innerHTML = "";
+
+    if (s.type === "intro" || s.type === "info") {
+      const div = document.createElement("div");
+      div.className = "info";
+      div.innerHTML = '<h2 class="q">' + s.title + '</h2>' +
+        (s.img ? '<img class="' + (s.imgClass || '') + '" src="' + s.img + '" alt="' + (s.imgClass ? 'Foto do profissional' : 'Passo a passo do acompanhamento') + '">' : '') +
+        s.paras.map(p => '<p>' + p + '</p>').join("");
+      if (s.type === "info" && VIDEO_URL) {
+        const v = document.createElement("a");
+        v.className = "btn sec";
+        v.href = VIDEO_URL;
+        v.target = "_blank";
+        v.rel = "noopener";
+        v.textContent = "Assistir ao vídeo explicativo";
+        div.appendChild(v);
+      }
+      const b = document.createElement("button");
+      b.className = "btn";
+      b.textContent = s.type === "intro" ? "Começar" : "Entendi, continuar";
+      b.onclick = () => pick({});
+      div.appendChild(b);
+      stage.appendChild(div);
+      return;
+    }
+
+    const h = document.createElement("h2");
+    h.className = "q";
+    h.textContent = s.t;
+    stage.appendChild(h);
+    s.o.forEach(opt => {
+      const b = document.createElement("button");
+      b.className = "opt";
+      b.textContent = opt.l;
+      b.onclick = () => pick(opt);
+      stage.appendChild(b);
+    });
+  }
+
+  function pick(entry) {
+    answers[i] = entry;
+    i++;
+    if (i < STEPS.length) render();
+    else showResult();
+  }
+
+  $("back").onclick = () => {
+    if (i > 0) { i--; render(); }
+  };
+
+  function whatsLink(msg) {
+    return "https://wa.me/" + WHATS_NUMBER + "?text=" + encodeURIComponent(msg);
+  }
+
+  function buildSummary() {
+    const lines = [];
+    STEPS.forEach((s, idx) => {
+      const a = answers[idx];
+      if (!a || !s.k) return;
+      lines.push("- " + s.k + ": " + a.s);
+    });
+    return lines.join("\n");
+  }
+
+  function showResult() {
+    $("quiz").classList.add("hidden");
+    $("result").classList.remove("hidden");
+    $("progress").style.width = "100%";
+
+    const flagged = STEPS.some((s, idx) => s.type === "q" && answers[idx] && answers[idx].flag);
+    const score = STEPS.reduce((sum, s, idx) => sum + ((s.type === "q" && answers[idx] && answers[idx].pts) || 0), 0);
+    const pillarsOk = STEPS.every((s, idx) => s.type !== "c" || (answers[idx] && answers[idx].ok === true));
+
+    let title, text;
+    if (!pillarsOk) {
+      title = "Antes de avançar, vale entender como funciona";
+      text = "O acompanhamento é individual: avaliação, plano feito para o seu caso, reavaliações e um investimento. Se ainda tiver dúvidas, chame no WhatsApp.";
+    } else if (score >= 6) {
+      title = "Você tem perfil para o acompanhamento individual";
+      text = "Pelas suas respostas, o próximo passo é montar sua avaliação. Chame no WhatsApp para começarmos.";
+    } else {
+      title = "Faz sentido conversarmos";
+      text = "Vamos entender o seu caso com calma e ver se o acompanhamento encaixa agora.";
+    }
+
+    const msg = "Oi! Acabei de fazer o teste e quero entender como funciona o acompanhamento para dar andamento no meu tratamento.\n\nMinhas respostas:\n" + buildSummary();
+
+    let alertHtml = "";
+    if (flagged) {
+      alertHtml = '<div class="alert"><p>Se você tem perda de urina ou de fezes, fraqueza que piora ou febre sem explicação, procure um pronto-socorro agora. Depois, pode continuar a conversa comigo.</p></div>';
+    }
+
+    $("resultBody").innerHTML = alertHtml +
+      '<h2>' + title + '</h2>' +
+      '<p>' + text + '</p>' +
+      '<a class="btn" href="' + whatsLink(msg) + '">Falar no WhatsApp</a>' +
+      '<button class="back" onclick="restart()">Refazer o teste</button>';
+  }
+
+  function restart() {
+    answers.length = 0;
+    i = 0;
+    $("result").classList.add("hidden");
+    $("quiz").classList.remove("hidden");
+    render();
+  }
+
+  render();
+</script>
+</body>
+</html>
