@@ -30,6 +30,8 @@
   .opcao{text-align:left;background:#fff;border:2px solid var(--linha);border-radius:14px;padding:15px 16px;line-height:1.4;transition:border-color .15s,background .15s}
   .opcao:hover,.opcao:focus-visible{border-color:var(--azul);background:#f4f8ff;outline:none}
   .opcao.marcada{border-color:var(--laranja);background:#fff4ef}
+  .campo-livre{width:100%;font:inherit;border:2px solid var(--linha);border-radius:14px;padding:15px 16px;margin-top:10px}
+  .campo-livre:focus{border-color:var(--azul);outline:none}
   .principal{display:block;width:100%;margin-top:20px;background:var(--laranja);color:#fff;border:0;border-radius:14px;padding:16px;font-weight:700;font-size:17px;text-align:center;text-decoration:none}
   .principal:hover{filter:brightness(.96)}
   .voltar{margin-top:14px;background:none;border:0;color:var(--suave);padding:6px 2px}
@@ -64,11 +66,11 @@ const WHATSAPP = "5511912540111";
 const INSTAGRAM = "https://www.instagram.com/caiofisiopersonal/";
 
 const perguntasClinicas = [
-  {id:"local", rotulo:"Dor principal", texto:"Onde você sente a dor principal?", opcoes:[
+  {id:"local", rotulo:"Dor principal", texto:"Onde você sente a dor principal?", livre:"Descreva onde você sente a dor", opcoes:[
     ["lombar","Parte de baixo das costas (lombar)"],
     ["ciatica","Dor que desce pela perna (ciática)"],
     ["pescoco","Pescoço ou ombro"],
-    ["outro","Outro lugar"]]},
+    ["__livre","Outro lugar (digitar)"]]},
   {id:"tempo", rotulo:"Tempo de dor", texto:"Há quanto tempo você sente essa dor?", opcoes:[
     ["menos1","Menos de 1 mês"],["1a3","De 1 a 3 meses"],
     ["3a12","De 3 meses a 1 ano"],["mais12","Mais de 1 ano"]]},
@@ -77,9 +79,11 @@ const perguntasClinicas = [
   {id:"ressonancia", rotulo:"Ressonância", texto:"Você viu hérnia de disco na sua ressonância?", opcoes:[
     ["sim","Sim, vi hérnia na ressonância"],["nao","Fiz ressonância e não era hérnia"],
     ["nunca","Nunca fiz ressonância"]]},
-  {id:"objetivo", rotulo:"Quer voltar a", texto:"O que você mais quer voltar a fazer?", opcoes:[
-    ["peso","Pegar peso do chão sem medo"],["caminhar","Caminhar mais longe sem parar toda hora"],
-    ["treinar","Voltar a treinar"],["filho","Carregar meu filho no colo"]]},
+  {id:"objetivo", rotulo:"Quer voltar a", texto:"O que você mais quer voltar a fazer?", livre:"Descreva o que você quer voltar a fazer", opcoes:[
+    ["peso","Pegar peso do chão sem medo"],
+    ["treinar","Voltar a treinar"],
+    ["dor","Só eliminar minha dor"],
+    ["__livre","Outro objetivo (digitar)"]]},
   {id:"treino", rotulo:"Treino hoje", texto:"Como está sua relação com exercício hoje?", opcoes:[
     ["treina","Treino atualmente"],["evita","Treino, mas evito certos exercícios"],["parou","Treinava e parei por causa da dor"],
     ["medo","Quero treinar, mas tenho medo de travar"],["nao","Não treino e não é meu foco agora"]]},
@@ -95,7 +99,7 @@ const perguntasComerciais = [
   {id:"investimento", rotulo:"Investimento", intro:"O Superadores não é uma lista de exercícios. Inclui avaliação do seu caso, programa feito para a sua fase, correção dos seus vídeos, meu WhatsApp para dúvidas e revisão a cada 4 semanas.", texto:"Se o investimento ficasse no equivalente a R$ 100 a R$ 200 por mês, isso faria sentido para você?", opcoes:[
     ["sim","Sim, pelo que inclui, faz sentido"],["entender","Depende das condições, quero ver a proposta"],
     ["nao","Hoje não consigo investir nessa faixa"]]},
-  {id:"inicio", rotulo:"Compromisso com o processo", texto:"Para funcionar, você precisaria treinar em casa algumas vezes por semana e me mandar vídeos para correção. Topa esse processo?", opcoes:[
+  {id:"inicio", rotulo:"Compromisso com o processo", texto:"Para funcionar, você precisaria treinar em casa e/ou na academia algumas vezes por semana e me mandar vídeos para correção. Topa esse processo?", opcoes:[
     ["semana","Topo, quero começar esta semana"],
     ["mes","Topo, me organizo para começar este mês"],
     ["pesquisando","Ainda estou só pesquisando, sem prazo definido"]]}
@@ -105,6 +109,8 @@ const todas = [...perguntasClinicas, ...perguntasComerciais];
 const respostas = {};
 let etapa = "inicio"; // inicio | clinica | fase | oferta | comercial | final
 let indice = 0;
+let livreAtivo = null;
+const livreTexto = {};
 
 const tela = document.getElementById("tela");
 const barra = document.getElementById("barra");
@@ -146,18 +152,32 @@ function mostrarPergunta(){
   const opcoes = pergunta.opcoes.map(([valor, texto]) => {
     const marcada = pergunta.multi
       ? (respostas[pergunta.id] || []).includes(valor)
-      : respostas[pergunta.id] === valor;
+      : valor === "__livre"
+        ? livreAtivo === pergunta.id || String(respostas[pergunta.id] || "").startsWith("Outro: ")
+        : respostas[pergunta.id] === valor;
     return `<button class="opcao${marcada ? " marcada" : ""}" type="button"
       onclick="responder('${pergunta.id}','${valor}')">${texto}</button>`;
   }).join("");
+  const mostrandoLivre = pergunta.livre && (livreAtivo === pergunta.id || String(respostas[pergunta.id] || "").startsWith("Outro: "));
+  if (mostrandoLivre && livreTexto[pergunta.id] === undefined){
+    livreTexto[pergunta.id] = String(respostas[pergunta.id] || "").replace(/^Outro: /, "");
+  }
+  const campoLivre = mostrandoLivre ? `
+    <input class="campo-livre" type="text" maxlength="120" placeholder="${pergunta.livre}"
+      value="${(livreTexto[pergunta.id] || "").replace(/"/g, "&quot;")}"
+      oninput="livreTexto['${pergunta.id}'] = this.value"
+      onkeydown="if (event.key === 'Enter') confirmarLivre('${pergunta.id}')">` : "";
   const continuar = pergunta.multi
-    ? `<button class="principal" type="button" onclick="avancar()">Continuar</button>` : "";
+    ? `<button class="principal" type="button" onclick="avancar()">Continuar</button>`
+    : mostrandoLivre
+      ? `<button class="principal" type="button" onclick="confirmarLivre('${pergunta.id}')">Continuar</button>` : "";
   tela.innerHTML = `
     <p class="contador">Pergunta ${numero} de ${todas.length}</p>
     ${pergunta.intro ? `<p>${pergunta.intro}</p>` : ""}
     <h2>${pergunta.texto}</h2>
     ${pergunta.multi ? '<p class="suave">Pode marcar mais de uma opção.</p>' : ""}
     <div class="opcoes">${opcoes}</div>
+    ${campoLivre}
     ${continuar}
     ${botaoVoltar("voltar()")}`;
 }
@@ -176,7 +196,26 @@ function responder(id, valor){
     mostrarPergunta();
     return;
   }
+  if (valor === "__livre"){
+    livreAtivo = id;
+    mostrarPergunta();
+    const campo = document.querySelector(".campo-livre");
+    if (campo) campo.focus();
+    return;
+  }
+  livreAtivo = null;
   respostas[id] = valor;
+  avancar();
+}
+
+function confirmarLivre(id){
+  const texto = (livreTexto[id] || "").trim();
+  if (!texto){
+    alert("Escreva sua resposta para continuar, ou escolha uma das opções.");
+    return;
+  }
+  respostas[id] = "Outro: " + texto;
+  livreAtivo = null;
   avancar();
 }
 
@@ -309,7 +348,7 @@ function mostrarFinal(){
     return;
   }
 
-  const foraDoFoco = ["pescoco","outro"].includes(respostas.local);
+  const foraDoFoco = respostas.local === "pescoco" || String(respostas.local || "").startsWith("Outro: ");
   const linkWhats = `https://wa.me/${WHATSAPP}?text=${encodeURIComponent(resumoTexto())}`;
   tela.innerHTML = `
     <span class="selo">Último passo</span>
@@ -324,6 +363,8 @@ function mostrarFinal(){
 
 function reiniciar(){
   Object.keys(respostas).forEach(k => delete respostas[k]);
+  Object.keys(livreTexto).forEach(k => delete livreTexto[k]);
+  livreAtivo = null;
   indice = 0;
   mostrarInicio();
 }
