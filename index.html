@@ -187,7 +187,7 @@ function avancar(){
     return;
   }
   if (indice < lista.length - 1){ indice++; mostrarPergunta(); return; }
-  if (etapa === "clinica"){ mostrarFase(); return; }
+  if (etapa === "clinica"){ if (temAlerta()){ mostrarAvisoAlerta(); } else { mostrarFase(); } return; }
   mostrarFinal();
 }
 
@@ -201,7 +201,6 @@ function temAlerta(){
   return (respostas.alerta || []).some(v => v !== "nenhum");
 }
 function faseProvavel(){
-  if (temAlerta()) return "alerta";
   if (respostas.intensidade === "forte") return 1;
   if (respostas.tempo === "menos1" && respostas.intensidade === "moderada") return 1;
   if (respostas.intensidade === "leve" && ["treina","parou"].includes(respostas.treino)) return 3;
@@ -220,18 +219,20 @@ const textosFase = {
      foco:"O foco agora é força, carga e confiança no treino, com critério para evoluir sem voltar para a crise."}
 };
 
+function mostrarAvisoAlerta(){
+  etapa = "alerta"; progresso();
+  tela.innerHTML = `
+    <span class="selo">Atenção</span>
+    <h2>Você marcou um sinal de alerta</h2>
+    <p>Esse sintoma precisa de <strong>avaliação presencial</strong> antes de qualquer acompanhamento online. Se ele for intenso ou estiver piorando rápido, procure atendimento de urgência.</p>
+    <p>Você pode continuar o teste e me enviar seu resumo no WhatsApp. Eu vou ver esse sinal destacado na sua mensagem e te orientar sobre o próximo passo — inclusive dizer, com honestidade, se o online não for o caminho agora.</p>
+    <p class="suave">Continuar não substitui a avaliação presencial.</p>
+    <button class="principal" type="button" onclick="mostrarFase()">Entendi, continuar</button>
+    ${botaoVoltar("voltarParaClinica()")}`;
+}
+
 function mostrarFase(){
   etapa = "fase"; progresso();
-  if (temAlerta()){
-    tela.innerHTML = `
-      <span class="selo">Atenção</span>
-      <h2>Seu caso pede avaliação presencial primeiro</h2>
-      <p>Você marcou um sintoma que precisa ser avaliado presencialmente antes de qualquer acompanhamento online.</p>
-      <p>Procure um profissional de saúde para uma avaliação. Se os sintomas forem intensos ou estiverem piorando rápido, procure atendimento de urgência.</p>
-      <p class="suave">Depois dessa avaliação, se o online for liberado para você, volte aqui e a gente conversa sobre o próximo passo.</p>
-      <button class="principal" type="button" onclick="reiniciar()">Refazer o teste</button>`;
-    return;
-  }
   const fase = textosFase[faseProvavel()];
   const objetivo = textoOpcao(perguntasClinicas.find(p => p.id === "objetivo"), respostas.objetivo).toLowerCase();
   tela.innerHTML = `
@@ -240,6 +241,7 @@ function mostrarFase(){
     <div class="fase"><strong>${fase.nome}</strong><p>${fase.leitura}</p></div>
     <p>${fase.foco}</p>
     <p>Seu objetivo declarado: <strong>${objetivo}</strong>. É para lá que o plano precisa apontar.</p>
+    ${temAlerta() ? '<p><strong>Atenção:</strong> como você marcou um sinal de alerta, a avaliação presencial vem primeiro. Seu resumo vai chegar para mim com esse sinal destacado.</p>' : ""}
     <p class="suave">Esta é uma leitura inicial a partir das suas respostas, não um diagnóstico fechado. Eu confirmo sua fase na conversa e te digo se o online é o caminho para você.</p>
     <button class="principal" type="button" onclick="mostrarOferta()">Ver como funciona o acompanhamento</button>
     ${botaoVoltar("voltarParaClinica()")}`;
@@ -279,7 +281,13 @@ function resumoTexto(){
     return `- ${p.rotulo}: ${texto}`;
   });
   const fase = textosFase[faseProvavel()];
+  const alertas = (respostas.alerta || []).filter(v => v !== "nenhum")
+    .map(v => textoOpcao(perguntasClinicas.find(p => p.id === "alerta"), v));
+  const aviso = alertas.length
+    ? `⚠️ SINAL DE ALERTA MARCADO: ${alertas.join("; ")}. A página me orientou a procurar avaliação presencial.\n\n`
+    : "";
   return `Oi, Caio! Fiz o teste "Em que fase está sua coluna?" e quero conversar sobre o acompanhamento Superadores.\n\n` +
+    aviso +
     `Minha fase provável: ${fase ? fase.nome : "a confirmar"}\n\nMinhas respostas:\n${linhas.join("\n")}`;
 }
 
@@ -293,6 +301,7 @@ function mostrarFinal(){
       <span class="selo">Sua leitura inicial</span>
       <h2>${fase.nome}</h2>
       <p>${fase.leitura}</p>
+      ${temAlerta() ? '<p><strong>Atenção:</strong> você marcou um sinal de alerta. Procure avaliação presencial, principalmente se o sintoma piorar.</p>' : ""}
       <p>Você disse que não pretende investir agora, e tudo bem. Sem pressão: continue acompanhando o conteúdo gratuito no Instagram e volte quando fizer sentido.</p>
       <a class="principal" href="${INSTAGRAM}">Voltar para o Instagram</a>
       <button class="voltar" type="button" onclick="reiniciar()">Refazer o teste</button>`;
@@ -305,6 +314,7 @@ function mostrarFinal(){
     <span class="selo">Último passo</span>
     <h2>Enviar seu resumo para o Caio</h2>
     <p>Sua fase provável é <strong>${fase.nome}</strong>. Ao clicar abaixo, o WhatsApp abre com este resumo pronto. É só enviar.</p>
+    ${temAlerta() ? '<p><strong>Atenção:</strong> seu resumo vai com o sinal de alerta destacado. Não deixe de procurar avaliação presencial, principalmente se o sintoma piorar.</p>' : ""}
     ${foraDoFoco ? '<p class="suave">Seu caso foge do foco principal do acompanhamento (lombar e ciática). Na conversa, eu te digo com honestidade se o online faz sentido para você.</p>' : ""}
     <div class="resumo">${resumoTexto().replace(/</g,"&lt;")}</div>
     <a class="principal" href="${linkWhats}">Enviar meu resumo no WhatsApp</a>
