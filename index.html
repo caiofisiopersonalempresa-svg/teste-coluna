@@ -73,7 +73,7 @@ const perguntasClinicas = [
     ["menos1","Menos de 1 mês"],["1a3","De 1 a 3 meses"],
     ["3a12","De 3 meses a 1 ano"],["mais12","Mais de 1 ano"]]},
   {id:"intensidade", rotulo:"Dor hoje (0 a 10)", texto:"Hoje, qual é a intensidade da sua dor?", opcoes:[
-    ["leve","Leve (0 a 3)"],["moderada","Moderada (4 a 7)"],["forte","Forte (8 a 10)"]]},
+    ["leve","Leve (0 a 3), não me limita"],["moderada","Moderada (4 a 7), limita algumas coisas"],["forte","Forte (8 a 10), trava minha rotina"]]},
   {id:"ressonancia", rotulo:"Ressonância", texto:"Você viu hérnia de disco na sua ressonância?", opcoes:[
     ["sim","Sim, vi hérnia na ressonância"],["nao","Fiz ressonância e não era hérnia"],
     ["nunca","Nunca fiz ressonância"]]},
@@ -81,7 +81,7 @@ const perguntasClinicas = [
     ["peso","Pegar peso do chão sem medo"],["caminhar","Caminhar mais longe sem parar toda hora"],
     ["treinar","Voltar a treinar"],["filho","Carregar meu filho no colo"]]},
   {id:"treino", rotulo:"Treino hoje", texto:"Como está sua relação com exercício hoje?", opcoes:[
-    ["treina","Treino atualmente"],["parou","Treinava e parei por causa da dor"],
+    ["treina","Treino atualmente"],["evita","Treino, mas evito certos exercícios"],["parou","Treinava e parei por causa da dor"],
     ["medo","Quero treinar, mas tenho medo de travar"],["nao","Não treino e não é meu foco agora"]]},
   {id:"alerta", rotulo:"Sinais de alerta", texto:"Você tem algum destes sintomas?", multi:true, opcoes:[
     ["forca","Perda de força na perna ou no pé"],
@@ -92,12 +92,12 @@ const perguntasClinicas = [
 ];
 
 const perguntasComerciais = [
-  {id:"investimento", rotulo:"Investimento", texto:"Você entende que o acompanhamento individual é pago e quer conversar sobre ele?", opcoes:[
-    ["sim","Sim, faz sentido para mim"],["entender","Quero entender valores e condições na conversa"],
-    ["nao","Não pretendo investir agora"]]},
-  {id:"inicio", rotulo:"Início e compromisso", texto:"Se fizer sentido, quando você consegue começar e seguir o plano por algumas semanas?", opcoes:[
-    ["semana","Esta semana, consigo separar tempo e seguir o plano"],
-    ["mes","Este mês, consigo me organizar para seguir"],
+  {id:"investimento", rotulo:"Investimento", intro:"O Superadores não é uma lista de exercícios. Inclui avaliação do seu caso, programa feito para a sua fase, correção dos seus vídeos, meu WhatsApp para dúvidas e revisão a cada 4 semanas.", texto:"Se o investimento ficasse no equivalente a R$ 100 a R$ 200 por mês, isso faria sentido para você?", opcoes:[
+    ["sim","Sim, pelo que inclui, faz sentido"],["entender","Depende das condições, quero ver a proposta"],
+    ["nao","Hoje não consigo investir nessa faixa"]]},
+  {id:"inicio", rotulo:"Compromisso com o processo", texto:"Para funcionar, você precisaria treinar em casa algumas vezes por semana e me mandar vídeos para correção. Topa esse processo?", opcoes:[
+    ["semana","Topo, quero começar esta semana"],
+    ["mes","Topo, me organizo para começar este mês"],
     ["pesquisando","Ainda estou só pesquisando, sem prazo definido"]]}
 ];
 
@@ -133,7 +133,7 @@ function mostrarInicio(){
       <li><strong>Fase 3</strong> — voltar a treinar forte</li>
     </ul>
     <p>No final, você pode enviar seu resumo para o meu WhatsApp. Eu confirmo sua fase e te digo, com honestidade, se o acompanhamento online faz sentido para o seu caso.</p>
-    <p class="suave">O <strong>Superadores</strong> é um acompanhamento profissional e pago, com planos a partir de <strong>R$ 397 pelo ciclo inicial de 3 meses</strong>. Fazer o teste não gera compromisso.</p>
+    <p class="suave">O <strong>Superadores</strong> é um acompanhamento profissional e pago. Os valores e condições eu te apresento na conversa, conforme a sua fase, sem compromisso. Fazer o teste não gera compromisso.</p>
     <button class="principal" type="button" onclick="comecar()">Descobrir minha fase</button>`;
 }
 function comecar(){ etapa = "clinica"; indice = 0; mostrarPergunta(); }
@@ -154,6 +154,7 @@ function mostrarPergunta(){
     ? `<button class="principal" type="button" onclick="avancar()">Continuar</button>` : "";
   tela.innerHTML = `
     <p class="contador">Pergunta ${numero} de ${todas.length}</p>
+    ${pergunta.intro ? `<p>${pergunta.intro}</p>` : ""}
     <h2>${pergunta.texto}</h2>
     ${pergunta.multi ? '<p class="suave">Pode marcar mais de uma opção.</p>' : ""}
     <div class="opcoes">${opcoes}</div>
@@ -201,9 +202,10 @@ function temAlerta(){
   return (respostas.alerta || []).some(v => v !== "nenhum");
 }
 function faseProvavel(){
+  if (temAlerta()) return 1;
   if (respostas.intensidade === "forte") return 1;
   if (respostas.tempo === "menos1" && respostas.intensidade === "moderada") return 1;
-  if (respostas.intensidade === "leve" && ["treina","parou"].includes(respostas.treino)) return 3;
+  if (respostas.intensidade === "leve" && ["treina","evita","parou"].includes(respostas.treino)) return 3;
   return 2;
 }
 
@@ -223,10 +225,10 @@ function mostrarAvisoAlerta(){
   etapa = "alerta"; progresso();
   tela.innerHTML = `
     <span class="selo">Atenção</span>
-    <h2>Você marcou um sinal de alerta</h2>
-    <p>Esse sintoma precisa de <strong>avaliação presencial</strong> antes de qualquer acompanhamento online. Se ele for intenso ou estiver piorando rápido, procure atendimento de urgência.</p>
-    <p>Você pode continuar o teste e me enviar seu resumo no WhatsApp. Eu vou ver esse sinal destacado na sua mensagem e te orientar sobre o próximo passo — inclusive dizer, com honestidade, se o online não for o caminho agora.</p>
-    <p class="suave">Continuar não substitui a avaliação presencial.</p>
+    <h2>Você marcou um sinal que merece atenção</h2>
+    <p>Não vou te deixar só com um teste. Termina de responder e me manda seu resumo no WhatsApp: lá eu te explico com calma o que esse sinal pode significar, quando vale procurar atendimento médico e qual é o próximo passo para você.</p>
+    <p>Sua fase provável é a <strong>Fase 1 — sair da crise</strong>, e seu resumo chega para mim com esse sinal destacado.</p>
+    <p class="suave">Só um cuidado: se o sintoma piorar rápido, procure urgência sem esperar minha resposta.</p>
     <button class="principal" type="button" onclick="mostrarFase()">Entendi, continuar</button>
     ${botaoVoltar("voltarParaClinica()")}`;
 }
@@ -241,7 +243,7 @@ function mostrarFase(){
     <div class="fase"><strong>${fase.nome}</strong><p>${fase.leitura}</p></div>
     <p>${fase.foco}</p>
     <p>Seu objetivo declarado: <strong>${objetivo}</strong>. É para lá que o plano precisa apontar.</p>
-    ${temAlerta() ? '<p><strong>Atenção:</strong> como você marcou um sinal de alerta, a avaliação presencial vem primeiro. Seu resumo vai chegar para mim com esse sinal destacado.</p>' : ""}
+    ${temAlerta() ? '<p><strong>Atenção:</strong> seu resumo vai chegar para mim com o sinal de alerta destacado, e na conversa eu te explico com calma o que ele pode significar e qual é o próximo passo.</p>' : ""}
     <p class="suave">Esta é uma leitura inicial a partir das suas respostas, não um diagnóstico fechado. Eu confirmo sua fase na conversa e te digo se o online é o caminho para você.</p>
     <button class="principal" type="button" onclick="mostrarOferta()">Ver como funciona o acompanhamento</button>
     ${botaoVoltar("voltarParaClinica()")}`;
@@ -264,8 +266,7 @@ function mostrarOferta(){
         <p>Frequência, dor e dificuldades revisadas para ajustar a progressão.</p></div></div>
     </div>
     <div class="preco">
-      <strong>Investimento:</strong> planos a partir de <strong>R$ 397 pelo ciclo inicial de 3 meses</strong>.
-      Na conversa, eu te apresento o plano indicado para a sua fase e as condições, sem compromisso.
+      <strong>Investimento:</strong> apresentado no WhatsApp, junto com o plano indicado para a sua fase e as condições, sem compromisso.
     </div>
     <button class="principal" type="button" onclick="comecarComercial()">Entendi, continuar</button>
     ${botaoVoltar("mostrarFase()")}`;
@@ -284,7 +285,7 @@ function resumoTexto(){
   const alertas = (respostas.alerta || []).filter(v => v !== "nenhum")
     .map(v => textoOpcao(perguntasClinicas.find(p => p.id === "alerta"), v));
   const aviso = alertas.length
-    ? `⚠️ SINAL DE ALERTA MARCADO: ${alertas.join("; ")}. A página me orientou a procurar avaliação presencial.\n\n`
+    ? `⚠️ SINAL DE ALERTA MARCADO: ${alertas.join("; ")}. Você disse que me explica com calma o que esse sinal pode significar.\n\n`
     : "";
   return `Oi, Caio! Fiz o teste "Em que fase está sua coluna?" e quero conversar sobre o acompanhamento Superadores.\n\n` +
     aviso +
@@ -301,8 +302,8 @@ function mostrarFinal(){
       <span class="selo">Sua leitura inicial</span>
       <h2>${fase.nome}</h2>
       <p>${fase.leitura}</p>
-      ${temAlerta() ? '<p><strong>Atenção:</strong> você marcou um sinal de alerta. Procure avaliação presencial, principalmente se o sintoma piorar.</p>' : ""}
-      <p>Você disse que não pretende investir agora, e tudo bem. Sem pressão: continue acompanhando o conteúdo gratuito no Instagram e volte quando fizer sentido.</p>
+      ${temAlerta() ? '<p><strong>Atenção:</strong> você marcou um sinal de alerta. Se ele piorar rápido, procure urgência sem esperar.</p>' : ""}
+      <p>Você disse que hoje não consegue investir nessa faixa, e tudo bem. Sem pressão: continue acompanhando o conteúdo gratuito no Instagram e volte quando fizer sentido.</p>
       <a class="principal" href="${INSTAGRAM}">Voltar para o Instagram</a>
       <button class="voltar" type="button" onclick="reiniciar()">Refazer o teste</button>`;
     return;
@@ -314,7 +315,7 @@ function mostrarFinal(){
     <span class="selo">Último passo</span>
     <h2>Enviar seu resumo para o Caio</h2>
     <p>Sua fase provável é <strong>${fase.nome}</strong>. Ao clicar abaixo, o WhatsApp abre com este resumo pronto. É só enviar.</p>
-    ${temAlerta() ? '<p><strong>Atenção:</strong> seu resumo vai com o sinal de alerta destacado. Não deixe de procurar avaliação presencial, principalmente se o sintoma piorar.</p>' : ""}
+    ${temAlerta() ? '<p><strong>Atenção:</strong> seu resumo vai com o sinal de alerta destacado. Na conversa eu te explico com calma o próximo passo. Se o sintoma piorar rápido, procure urgência sem esperar.</p>' : ""}
     ${foraDoFoco ? '<p class="suave">Seu caso foge do foco principal do acompanhamento (lombar e ciática). Na conversa, eu te digo com honestidade se o online faz sentido para você.</p>' : ""}
     <div class="resumo">${resumoTexto().replace(/</g,"&lt;")}</div>
     <a class="principal" href="${linkWhats}">Enviar meu resumo no WhatsApp</a>
