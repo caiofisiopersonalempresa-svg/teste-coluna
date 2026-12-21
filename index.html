@@ -80,9 +80,6 @@ const perguntasClinicas = [
   {id:"objetivo", rotulo:"Quer voltar a", texto:"O que você mais quer voltar a fazer?", opcoes:[
     ["peso","Pegar peso do chão sem medo"],["caminhar","Caminhar mais longe sem parar toda hora"],
     ["treinar","Voltar a treinar"],["filho","Carregar meu filho no colo"]]},
-  {id:"tentou", rotulo:"Já tentou", texto:"O que você já tentou para essa dor?", opcoes:[
-    ["remedio","Remédio ou infiltração"],["fisio","Fisioterapia ou academia, sem resolver"],
-    ["conta","Exercícios por conta própria"],["nada","Ainda não tentei nada"]]},
   {id:"treino", rotulo:"Treino hoje", texto:"Como está sua relação com exercício hoje?", opcoes:[
     ["treina","Treino atualmente"],["parou","Treinava e parei por causa da dor"],
     ["medo","Quero treinar, mas tenho medo de travar"],["nao","Não treino e não é meu foco agora"]]},
@@ -98,12 +95,10 @@ const perguntasComerciais = [
   {id:"investimento", rotulo:"Investimento", texto:"Você entende que o acompanhamento individual é pago e quer conversar sobre ele?", opcoes:[
     ["sim","Sim, faz sentido para mim"],["entender","Quero entender valores e condições na conversa"],
     ["nao","Não pretendo investir agora"]]},
-  {id:"avaliacao", rotulo:"Avaliação", texto:"Você topa começar com uma avaliação detalhada antes de qualquer treino?", opcoes:[
-    ["sim","Sim"],["entender","Quero entender melhor"],["nao","Não"]]},
-  {id:"compromisso", rotulo:"Tempo e compromisso", texto:"Você consegue separar tempo na semana e seguir um plano por algumas semanas para avaliar o resultado?", opcoes:[
-    ["sim","Sim"],["talvez","Talvez"],["nao","Não"]]},
-  {id:"inicio", rotulo:"Quer começar", texto:"Quando você quer começar?", opcoes:[
-    ["semana","Esta semana"],["mes","Este mês"],["sem_prazo","Sem prazo definido"]]}
+  {id:"inicio", rotulo:"Início e compromisso", texto:"Se fizer sentido, quando você consegue começar e seguir o plano por algumas semanas?", opcoes:[
+    ["semana","Esta semana, consigo separar tempo e seguir o plano"],
+    ["mes","Este mês, consigo me organizar para seguir"],
+    ["pesquisando","Ainda estou só pesquisando, sem prazo definido"]]}
 ];
 
 const todas = [...perguntasClinicas, ...perguntasComerciais];
@@ -138,7 +133,7 @@ function mostrarInicio(){
       <li><strong>Fase 3</strong> — voltar a treinar forte</li>
     </ul>
     <p>No final, você pode enviar seu resumo para o meu WhatsApp. Eu confirmo sua fase e te digo, com honestidade, se o acompanhamento online faz sentido para o seu caso.</p>
-    <p class="suave">O <strong>Superadores</strong> é um acompanhamento profissional e pago, com planos a partir de <strong>R$ 397 por 3 meses</strong>. Fazer o teste não gera compromisso.</p>
+    <p class="suave">O <strong>Superadores</strong> é um acompanhamento profissional e pago, com planos a partir de <strong>R$ 397 pelo ciclo inicial de 3 meses</strong>. Fazer o teste não gera compromisso.</p>
     <button class="principal" type="button" onclick="comecar()">Descobrir minha fase</button>`;
 }
 function comecar(){ etapa = "clinica"; indice = 0; mostrarPergunta(); }
@@ -267,8 +262,8 @@ function mostrarOferta(){
         <p>Frequência, dor e dificuldades revisadas para ajustar a progressão.</p></div></div>
     </div>
     <div class="preco">
-      <strong>Investimento:</strong> planos a partir de <strong>R$ 397 por 3 meses</strong>
-      (semestral R$ 697 · anual R$ 1.097). As condições você confirma comigo na conversa, sem compromisso.
+      <strong>Investimento:</strong> planos a partir de <strong>R$ 397 pelo ciclo inicial de 3 meses</strong>.
+      Na conversa, eu te apresento o plano indicado para a sua fase e as condições, sem compromisso.
     </div>
     <button class="principal" type="button" onclick="comecarComercial()">Entendi, continuar</button>
     ${botaoVoltar("mostrarFase()")}`;
